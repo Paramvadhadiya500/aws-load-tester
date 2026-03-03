@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Robot Mission Control - ULTIMATE</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        body { font-family: 'Courier New', monospace; background-color: #050505; color: #00ff00; text-align: center; margin-top: 20px; }
+        
+        /* MAIN CONTAINER */
+        .remote { 
+            background: #111; 
+            padding: 20px; 
+            border-radius: 10px; 
+            width: 700px; 
+            margin: auto; 
+            border: 1px solid #333; 
+            box-shadow: 0 0 40px rgba(0, 255, 0, 0.1);
+        }
+        
+        h1 { margin-top: 0; text-shadow: 0 0 10px #00ff00; }
+
+        /* INPUTS */
+        .input-group { display: flex; gap: 10px; margin-bottom: 20px; }
+        .input-box { flex: 1; text-align: left; }
+        label { font-size: 12px; color: #666; font-weight: bold; }
+        input { width: 100%; padding: 10px; background: #222; border: 1px solid #444; color: white; border-radius: 5px; box-sizing: border-box; font-family: 'Courier New', monospace; }
+        
+        /* BUTTON */
+        button { 
+            padding: 15px; font-size: 18px; background: #008800; 
+            color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; width: 100%; 
+            transition: 0.2s; font-family: 'Courier New', monospace; text-transform: uppercase;
+        }
+        button:hover { background: #00aa00; box-shadow: 0 0 15px #00ff00; }
+        button:disabled { background: #333; color: #555; cursor: not-allowed; box-shadow: none; }
+
+        /* HUD - BIG NUMBERS */
+        .hud-container {
+            display: flex;
+            justify-content: space-between;
+            margin: 20px 0;
+            padding: 10px;
+            background: #0a0a0a;
+            border: 1px solid #333;
+            border-radius: 5px;
+        }
+        .hud-value { font-size: 28px; font-weight: bold; color: white; }
+        .hud-value.fast { color: #00ff00; text-shadow: 0 0 5px #00ff00; }
+        .hud-value.slow { color: #ff0000; text-shadow: 0 0 5px #ff0000; }
+
+        /* CHART */
+        .chart-container {
+            height: 200px;
+            width: 100%;
+            background: #0a0a0a;
+            border: 1px solid #333;
+            margin-bottom: 20px;
+        }
+
+        /* NEW: SCROLLING LOG LIST (THE MATRIX) */
+        .log-container {
+            height: 200px;
+            overflow-y: scroll; /* Allows scrolling */
+            background: #000;
+            border: 1px solid #333;
+            text-align: left;
+            padding: 10px;
+            font-size: 12px;
+            border-radius: 5px;
+        }
+        /* Custom Scrollbar */
+        .log-container::-webkit-scrollbar { width: 8px; }
+        .log-container::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+        .log-row { border-bottom: 1px solid #111; padding: 4px 0; display: flex; justify-content: space-between; }
+        .log-row:hover { background: #111; }
+        .log-time { color: #555; }
+        .log-speed { color: #00d4ff; font-weight: bold; }
+        .log-speed.slow { color: #ff0000; }
+
+    </style>
+</head>
+<body>
+
+    <div class="remote">
+        <h1>💀 ATTACK CONSOLE</h1>
+        
+        <div class="input-group">
+            <div class="input-box">
+                <label>TARGET SYSTEM</label>
+                <input type="text" id="targetUrlInput" value="https://jsonplaceholder.typicode.com/posts/1">
+            </div>
+            <div class="input-box">
+                <label>TROOPS</label>
+                <input type="number" id="userCountInput" value="50" min="1" max="1000">
+            </div>
+        </div>
+
+        <button onclick="launchAttack()">🚀 DEPLOY VIRUS</button>
+        
+        <div class="hud-container">
+            <div>
+                <div style="color:#666; font-size:10px;">LATEST IMPACT</div>
+                <div id="latest-speed" class="hud-value">0 ms</div>
+            </div>
+            <div style="text-align:right;">
+                <div style="color:#666; font-size:10px;">AVERAGE DAMAGE</div>
+                <div id="avg-speed" class="hud-value" style="color: #ccc;">0 ms</div>
+            </div>
+        </div>
+
+        <div class="chart-container">
+            <canvas id="attackChart"></canvas>
+        </div>
+
+        <div style="text-align: left; margin-bottom: 5px; font-weight: bold; color: #666;">📝 LIVE DATA FEED</div>
+        <div class="log-container" id="log-list">
+            <div style="text-align: center; color: #333; padding-top: 80px;">WAITING FOR SIGNAL...</div>
+        </div>
+
+        <div id="status-box" style="margin-top:10px; color: #444; font-size: 12px;">SYSTEM READY</div>
+    </div>
+
+    <script>
+        // 🚨 YOUR API URL
+        const API_URL = "https://d7mkl2vktgdjfumds5f4yw3nnq0iimag.lambda-url.ap-south-1.on.aws/";
+
+        let myChart = null;
+
+        window.onload = function() {
+            const ctx = document.getElementById('attackChart').getContext('2d');
+            
+            myChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [], 
+                    datasets: [{
+                        label: 'Latency',
+                        data: [],
+                        borderColor: '#00ff00',
+                        backgroundColor: 'rgba(0, 255, 0, 0.1)',
+                        borderWidth: 1,
+                        fill: true,
+                        tension: 0.1,
+                        pointRadius: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#222' } },
+                        x: { display: false }
+                    },
+                    plugins: { legend: { display: false } },
+                    animation: { duration: 0 }
+                }
+            });
+            
+            setInterval(fetchStats, 2000);
+        };
+
+        async function launchAttack() {
+            const btn = document.querySelector("button");
+            const status = document.getElementById("status-box");
+            const target = document.getElementById("targetUrlInput").value;
+            const count = document.getElementById("userCountInput").value;
+
+            btn.disabled = true;
+            status.innerText = `📡 UPLOADING...`;
+
+            try {
+                await fetch(API_URL, {
+                    method: "POST",
+                    body: JSON.stringify({ targetUrl: target, count: count })
+                });
+                status.innerText = `✅ BATCH SENT`;
+                status.style.color = "#00ff00";
+            } catch (err) {
+                status.innerText = "❌ ERROR: " + err;
+                status.style.color = "red";
+            }
+            setTimeout(() => { btn.disabled = false; }, 2000);
+        }
+
+        async function fetchStats() {
+            try {
+                const response = await fetch(API_URL);
+                if (response.status === 429) return;
+                const data = await response.json();
+                if (!Array.isArray(data)) return;
+
+                updateDashboard(data);
+            } catch (err) { console.error(err); }
+        }
+
+        function updateDashboard(data) {
+            if (!myChart || data.length === 0) return;
+
+            // 1. Sort Chronologically
+            data.sort((a, b) => new Date(a.Timestamp) - new Date(b.Timestamp));
+            
+            // GRAPH: Show only last 50 points (To keep it clean)
+            const recentData = data.slice(-50);
+            myChart.data.labels = recentData.map((_, i) => i);
+            myChart.data.datasets[0].data = recentData.map(d => parseInt(d.Duration));
+            myChart.update();
+
+            // HUD: Update Big Numbers
+            const latest = parseInt(recentData[recentData.length - 1].Duration);
+            const total = recentData.reduce((sum, item) => sum + parseInt(item.Duration), 0);
+            const avg = Math.round(total / recentData.length);
+
+            const latestEl = document.getElementById("latest-speed");
+            latestEl.innerText = latest + " ms";
+            latestEl.className = latest < 200 ? "hud-value fast" : "hud-value slow";
+            document.getElementById("avg-speed").innerText = avg + " ms";
+
+            // LOG LIST: Show ALL data (Reverse order: Newest at top)
+            const logContainer = document.getElementById("log-list");
+            logContainer.innerHTML = ""; // Clear old list
+
+            // Loop through the LAST 100 items (reversed) to populate the list
+            const listData = data.slice(-100).reverse(); 
+            
+            listData.forEach(item => {
+                const ms = parseInt(item.Duration);
+                const date = new Date(item.Timestamp).toLocaleTimeString();
+                const colorClass = ms > 1000 ? "slow" : ""; // Red text if slow
+                
+                const row = `
+                    <div class="log-row">
+                        <span class="log-time">[${date}]</span>
+                        <span>Request ID: ${item.MissionID.substring(0,8)}...</span>
+                        <span class="log-speed ${colorClass}">${ms} ms</span>
+                    </div>
+                `;
+                logContainer.innerHTML += row;
+            });
+        }
+    </script>
+
+</body>
+</html>
